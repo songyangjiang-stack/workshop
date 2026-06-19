@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capability Share Workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- CloudBase JS SDK (official CDN) -->
+<script src="https://imgcache.qq.com/qcloud/tcbjs/1.7.2/tcb.js"></script>
+<style>
+/* ===== CSS Variables ===== */
+:root{
+  --bg-1:#0B1426;--bg-2:#132244;--bg-3:#1a2d55;
+  --bg-card:rgba(26,45,85,0.55);--bg-card-hover:rgba(40,70,130,0.6);
+  --bg-glass:rgba(15,30,60,0.45);
+  --accent:#00D4FF;--accent-2:#4FC3F7;--accent-3:#7B68EE;
+  --accent-glow:rgba(0,212,255,0.3);--accent-glow2:rgba(79,195,247,0.2);
+  --text-1:#E8F4FD;--text-2:#B0D4F1;--text-3:#6B9FDB;--text-4:#4A7BA8;
+  --border:rgba(0,212,255,0.18);--border-hover:rgba(0,212,255,0.4);
+  --shadow:0 8px 32px rgba(0,0,0,0.3),0 2px 8px rgba(0,212,255,0.1);
+  --shadow-glow:0 0 20px rgba(0,212,255,0.15),0 8px 32px rgba(0,0,0,0.3);
+  --radius:16px;--radius-sm:10px;--radius-xs:6px;
+  --font-main:'Inter',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --transition:0.3s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"]{
+  --bg-1:#E8F4FD;--bg-2:#C5E3F6;--bg-3:#A8D8EA;
+  --bg-card:rgba(255,255,255,0.7);--bg-card-hover:rgba(255,255,255,0.85);
+  --bg-glass:rgba(232,244,253,0.5);
+  --accent:#0077B6;--accent-2:#00B4D8;--accent-3:#5E60CE;
+  --accent-glow:rgba(0,119,182,0.2);--accent-glow2:rgba(0,180,216,0.15);
+  --text-1:#0B1426;--text-2:#1A3A5C;--text-3:#3A6B8F;--text-4:#5A8BAA;
+  --border:rgba(0,119,182,0.15);--border-hover:rgba(0,119,182,0.35);
+  --shadow:0 8px 32px rgba(0,77,128,0.1),0 2px 8px rgba(0,119,182,0.05);
+  --shadow-glow:0 0 15px rgba(0,119,182,0.1),0 8px 32px rgba(0,77,128,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-main);background:var(--bg-1);color:var(--text-1);
+  min-height:100vh;overflow-x:hidden;transition:background .5s,color .5s}
+a{color:var(--accent);text-decoration:none}
+
+/* ===== Canvas Background ===== */
+#bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* ===== App Container ===== */
+#app{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* ===== Header (Cool Enhanced) ===== */
+.header{
+  position:sticky;top:0;z-index:100;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 28px;
+  margin:16px -28px 40px;
+  border:1px solid var(--border);
+  border-radius:0 0 20px 20px;
+  background:linear-gradient(135deg,var(--bg-glass),rgba(0,212,255,0.03));
+  backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:0 4px 30px rgba(0,212,255,0.08),inset 0 1px 0 rgba(255,255,255,0.05);
+}
+/* Animated gradient top border */
+.header::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-3),var(--accent-2),var(--accent));
+  background-size:300% 100%;
+  animation:header-gradient 6s linear infinite;
+  border-radius:20px 20px 0 0;
+  opacity:0.7;
+}
+@keyframes header-gradient{
+  0%{background-position:0% 50%}
+  100%{background-position:300% 50%}
+}
+/* Subtle glow line under header */
+.header::after{
+  content:'';position:absolute;bottom:-1px;left:10%;right:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0.3;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  font-size:28px;filter:drop-shadow(0 0 8px var(--accent-glow));
+  cursor:pointer;transition:var(--transition);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  min-width:36px;min-height:36px;overflow:hidden;
+}
+.logo-icon:hover{transform:scale(1.1)}
+.logo-icon img{width:36px;height:36px;object-fit:contain;border-radius:50%}
+body.edit-mode .logo-icon{outline:2px dashed var(--accent);outline-offset:4px}
+.logo-text{font-size:20px;font-weight:700;letter-spacing:1px}
+.logo-text span{color:var(--accent)}
+.header-nav{display:flex;align-items:center;gap:16px;position:relative}
+
+/* ===== Menu Dropdown ===== */
+.menu-btn{
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--border);
+  background:var(--bg-card);color:var(--text-2);font-size:18px;
+  cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;
+}
+.menu-btn:hover{border-color:var(--accent);color:var(--accent);transform:rotate(90deg)}
+.menu-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);transform:rotate(90deg)}
+
+.menu-dropdown{
+  position:absolute;top:52px;right:0;
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius);padding:8px 0;min-width:180px;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:var(--shadow-glow);opacity:0;visibility:hidden;
+  transform:translateY(-8px);transition:all .25s ease;z-index:200;
+}
+.menu-dropdown.show{opacity:1;visibility:visible;transform:translateY(0)}
+.menu-item{
+  display:block;width:100%;padding:12px 20px;
+  border:none;background:none;color:var(--text-2);
+  font-size:14px;font-weight:500;cursor:pointer;
+  transition:var(--transition);font-family:var(--font-main);
+  text-align:left;display:flex;align-items:center;gap:10px;
+}
+.menu-item:hover{background:var(--bg-card-hover);color:var(--accent)}
+.menu-item-icon{font-size:16px;width:24px;text-align:center}
+
+.theme-toggle{
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--border);
+  background:var(--bg-card);color:var(--text-2);font-size:18px;
+  cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;
+}
+.theme-toggle:hover{border-color:var(--accent);transform:rotate(15deg)}
+
+/* ===== Hero Section ===== */
+.hero{
+  text-align:center;padding:80px 20px 60px;
+  position:relative;
+}
+.hero-badge{
+  display:inline-block;padding:6px 20px;border-radius:20px;
+  background:var(--bg-card);border:1px solid var(--border);
+  font-size:13px;font-weight:500;color:var(--accent-2);letter-spacing:2px;
+  margin-bottom:24px;
+  animation:badge-glow 3s ease-in-out infinite;
+}
+@keyframes badge-glow{
+  0%,100%{box-shadow:0 0 10px var(--accent-glow)}
+  50%{box-shadow:0 0 25px var(--accent-glow),0 0 50px var(--accent-glow2)}
+}
+.hero-title{
+  font-size:52px;font-weight:800;line-height:1.1;
+  margin-bottom:20px;letter-spacing:-1px;
+}
+.hero-title .gradient{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2),var(--accent-3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero-subtitle{font-size:18px;color:var(--text-3);line-height:1.6;max-width:600px;margin:0 auto 40px}
+.hero-actions{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.hero-btn{
+  padding:14px 32px;border-radius:var(--radius);font-size:16px;font-weight:600;
+  cursor:pointer;transition:var(--transition);font-family:var(--font-main);
+}
+.hero-btn-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:#fff;border:none;box-shadow:var(--shadow-glow);
+}
+.hero-btn-primary:hover{transform:translateY(-3px);box-shadow:0 0 30px var(--accent-glow),0 12px 40px rgba(0,0,0,0.4)}
+.hero-btn-secondary{
+  background:var(--bg-card);color:var(--accent);border:1px solid var(--border);
+}
+.hero-btn-secondary:hover{background:var(--bg-card-hover);border-color:var(--border-hover);transform:translateY(-2px)}
+
+/* ===== Why Workshop Section ===== */
+.section{margin-bottom:60px}
+.section-header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.section-icon{font-size:24px;filter:drop-shadow(0 0 6px var(--accent-glow))}
+.section-title{font-size:28px;font-weight:700;letter-spacing:-0.5px}
+.section-title .accent{color:var(--accent)}
+
+.why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.why-card{
+  padding:28px;border-radius:var(--radius);
+  background:var(--bg-card);border:1px solid var(--border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:var(--transition);position:relative;overflow:hidden;
+}
+.why-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-3));
+  opacity:0;transition:var(--transition);
+}
+.why-card:hover{
+  transform:translateY(-4px);border-color:var(--border-hover);
+  box-shadow:var(--shadow-glow);
+}
+.why-card:hover::before{opacity:1}
+.why-card-icon{font-size:32px;margin-bottom:16px}
+.why-card-title{font-size:18px;font-weight:600;margin-bottom:8px;color:var(--text-1)}
+.why-card-desc{font-size:14px;color:var(--text-3);line-height:1.6}
+
+/* ===== Schedule Table ===== */
+.schedule-table{
+  width:100%;border-radius:var(--radius);overflow:hidden;
+  background:var(--bg-card);border:1px solid var(--border);
+  backdrop-filter:blur(12px);
+}
+.schedule-table table{width:100%;border-collapse:collapse}
+.schedule-table th{
+  padding:16px 20px;text-align:left;font-size:14px;font-weight:600;
+  color:var(--accent);border-bottom:2px solid var(--border);
+  background:rgba(0,212,255,0.05);
+}
+.schedule-table td{
+  padding:14px 20px;font-size:14px;color:var(--text-2);
+  border-bottom:1px solid rgba(0,212,255,0.08);
+  transition:var(--transition);
+}
+.schedule-table tr:hover td{background:rgba(0,212,255,0.08);color:var(--text-1)}
+.schedule-status{
+  display:inline-flex;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;
+}
+.status-done{background:rgba(0,212,255,0.15);color:var(--accent)}
+.status-upcoming{background:rgba(123,104,238,0.15);color:var(--accent-3)}
+.status-tbd{background:rgba(255,255,255,0.08);color:var(--text-4)}
+
+/* ===== PPT Library ===== */
+.ppt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.ppt-card{
+  border-radius:var(--radius);background:var(--bg-card);border:1px solid var(--border);
+  backdrop-filter:blur(12px);transition:var(--transition);overflow:hidden;
+  cursor:pointer;position:relative;
+}
+.ppt-card:hover{
+  transform:translateY(-6px);border-color:var(--border-hover);
+  box-shadow:var(--shadow-glow);
+}
+.ppt-card-cover{
+  height:180px;position:relative;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.ppt-card-cover-bg{
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,var(--bg-2),var(--bg-3));
+  opacity:0.6;
+}
+.ppt-card-cover-icon{font-size:48px;position:relative;z-index:1}
+.ppt-card-body{padding:20px}
+.ppt-card-title{font-size:18px;font-weight:600;margin-bottom:4px;color:var(--text-1)}
+.ppt-card-meta{font-size:13px;color:var(--text-3);display:flex;gap:12px;margin-bottom:12px}
+.ppt-card-tag{
+  display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;
+  background:rgba(0,212,255,0.1);color:var(--accent-2);border:1px solid rgba(0,212,255,0.15);
+}
+.ppt-card-desc{font-size:14px;color:var(--text-3);line-height:1.5}
+.ppt-card-arrow{
+  position:absolute;bottom:20px;right:20px;font-size:20px;color:var(--text-4);
+  transition:var(--transition);
+}
+.ppt-card:hover .ppt-card-arrow{color:var(--accent);transform:translateX(4px)}
+
+.upload-card{
+  border-radius:var(--radius);background:var(--bg-card);border:2px dashed var(--border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;min-height:280px;cursor:pointer;transition:var(--transition);
+  font-size:16px;color:var(--text-3);font-weight:500;padding:24px;text-align:center;
+}
+.upload-card:hover{
+  border-color:var(--accent);color:var(--accent);background:var(--bg-card-hover);
+  transform:translateY(-2px);
+}
+.upload-card-icon{font-size:48px;margin-bottom:4px}
+.upload-card-formats{font-size:11px;color:var(--text-4);margin-top:4px}
+
+/* ===== Upload Modal ===== */
+.upload-modal-overlay{
+  position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.5);
+  backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;transition:all .3s ease;
+}
+.upload-modal-overlay.show{opacity:1;visibility:visible}
+.upload-modal{
+  background:var(--bg-2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:32px;width:480px;max-width:90vw;
+  box-shadow:var(--shadow-glow);transform:scale(0.95);transition:transform .3s ease;
+}
+.upload-modal-overlay.show .upload-modal{transform:scale(1)}
+.upload-modal-title{font-size:20px;font-weight:700;margin-bottom:24px;color:var(--text-1)}
+.upload-modal-field{margin-bottom:16px}
+.upload-modal-label{display:block;font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:6px}
+.upload-modal-input{
+  width:100%;padding:10px 14px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--bg-1);color:var(--text-1);
+  font-size:14px;font-family:var(--font-main);outline:none;transition:border-color .2s;
+}
+.upload-modal-input:focus{border-color:var(--accent)}
+.upload-drop-zone{
+  border:2px dashed var(--border);border-radius:var(--radius-sm);
+  padding:28px 16px;text-align:center;cursor:pointer;transition:all .25s;
+  background:var(--bg-1);position:relative;margin-bottom:16px;
+}
+.upload-drop-zone:hover,.upload-drop-zone.dragover{
+  border-color:var(--accent);background:rgba(0,212,255,0.04);
+}
+.upload-drop-zone-icon{font-size:36px;margin-bottom:8px}
+.upload-drop-zone-text{font-size:14px;color:var(--text-2)}
+.upload-drop-zone-hint{font-size:11px;color:var(--text-4);margin-top:6px}
+.upload-file-selected{
+  display:none;align-items:center;gap:10px;padding:10px 14px;
+  border-radius:var(--radius-sm);background:rgba(0,212,255,0.08);
+  border:1px solid rgba(0,212,255,0.2);margin-bottom:16px;
+}
+.upload-file-selected.show{display:flex}
+.upload-file-name{font-size:13px;color:var(--accent);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.upload-file-remove{
+  cursor:pointer;font-size:16px;color:var(--text-4);background:none;border:none;
+  padding:2px 6px;border-radius:4px;
+}
+.upload-file-remove:hover{color:#ff4444;background:rgba(255,68,68,0.1)}
+.upload-btn-group{display:flex;gap:10px;margin-top:20px}
+.upload-btn{
+  flex:1;padding:11px;border-radius:var(--radius-sm);font-size:14px;
+  font-weight:600;cursor:pointer;transition:var(--transition);
+  font-family:var(--font-main);border:none;
+}
+.upload-btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
+.upload-btn-primary:hover{transform:translateY(-1px);box-shadow:var(--shadow-glow)}
+.upload-btn-secondary{background:var(--bg-card);color:var(--text-2);border:1px solid var(--border)}
+.upload-btn-secondary:hover{background:var(--bg-card-hover);color:var(--text-1)}
+
+/* ===== Footer ===== */
+.footer{
+  text-align:center;padding:40px 0;margin-top:60px;
+  border-top:1px solid var(--border);color:var(--text-4);font-size:14px;
+}
+.footer span{color:var(--accent)}
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--bg-1)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--border-hover)}
+
+/* ===== Responsive ===== */
+@media(max-width:768px){
+  .hero-title{font-size:36px}
+  .hero-subtitle{font-size:15px}
+  .why-grid{grid-template-columns:1fr}
+  .ppt-grid{grid-template-columns:1fr}
+  .header{padding:12px 0}
+  .hero{padding:40px 10px 30px}
+}
+@media(max-width:480px){
+  .hero-title{font-size:28px}
+  .hero-actions{flex-direction:column}
+  .hero-btn{width:100%;text-align:center}
+  .upload-modal{padding:20px;width:95vw}
+  .upload-modal-title{font-size:17px}
+  .upload-drop-zone{padding:20px 12px}
+}
+
+/* ===== Animations ===== */
+.fade-in{opacity:0;transform:translateY(20px);animation:fadeIn .6s ease forwards}
+@keyframes fadeIn{to{opacity:1;transform:translateY(0)}}
+.fade-in-delay-1{animation-delay:.1s}
+.fade-in-delay-2{animation-delay:.2s}
+.fade-in-delay-3{animation-delay:.3s}
+.fade-in-delay-4{animation-delay:.4s}
+
+/* ===== Glitch text effect for hero ===== */
+.glitch{position:relative}
+.glitch::before,.glitch::after{
+  content:attr(data-text);position:absolute;top:0;left:0;
+  width:100%;height:100%;opacity:0.8;
+}
+.glitch::before{animation:glitch-1 4s infinite linear alternate-reverse;color:var(--accent-3);clip-path:inset(0 0 65% 0)}
+.glitch::after{animation:glitch-2 3s infinite linear alternate-reverse;color:var(--accent-2);clip-path:inset(35% 0 0 0)}
+@keyframes glitch-1{
+  0%{clip-path:inset(0 0 85% 0);transform:translate(-2px,2px)}
+  20%{clip-path:inset(15% 0 60% 0);transform:translate(2px,-1px)}
+  40%{clip-path:inset(40% 0 20% 0);transform:translate(-1px,3px)}
+  60%{clip-path:inset(60% 0 5% 0);transform:translate(3px,-2px)}
+  80%{clip-path:inset(80% 0 0 0);transform:translate(-2px,1px)}
+  100%{clip-path:inset(0 0 85% 0);transform:translate(1px,-3px)}
+}
+@keyframes glitch-2{
+  0%{clip-path:inset(65% 0 0 0);transform:translate(2px,-2px)}
+  20%{clip-path:inset(0 0 40% 0);transform:translate(-1px,1px)}
+  40%{clip-path:inset(20% 0 60% 0);transform:translate(3px,-3px)}
+  60%{clip-path:inset(5% 0 80% 0);transform:translate(-2px,2px)}
+  80%{clip-path:inset(0 0 20% 0);transform:translate(1px,-1px)}
+  100%{clip-path:inset(65% 0 0 0);transform:translate(-3px,3px)}
+}
+
+/* ===== Edit Mode ===== */
+.edit-toggle{
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--border);
+  background:var(--bg-card);color:var(--text-2);font-size:18px;
+  cursor:pointer;transition:var(--transition);display:flex;align-items:center;justify-content:center;
+}
+.edit-toggle:hover{border-color:var(--accent);color:var(--accent)}
+.edit-toggle.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:var(--shadow-glow)}
+
+/* Edit mode - FIX: ensure text is visible in both themes */
+body.edit-mode [data-editable]{
+  outline:2px dashed var(--accent);outline-offset:3px;
+  cursor:text;min-height:1em;transition:outline-color .2s,color .2s;
+  /* CRITICAL: Force visible text color in edit mode */
+  color:var(--text-1)!important;
+  background:rgba(0,212,255,0.03);
+}
+body.edit-mode [data-editable]:hover{
+  outline-color:var(--accent);background:rgba(0,212,255,0.08);
+}
+body.edit-mode [data-editable]:focus{
+  outline:3px solid var(--accent);background:rgba(0,212,255,0.12);
+}
+
+body.edit-mode .edit-action{display:inline-flex!important}
+.edit-action{
+  display:none!important;padding:6px 14px;border-radius:var(--radius-xs);
+  border:1px solid var(--border);background:var(--bg-card);
+  color:var(--accent-2);font-size:12px;font-weight:600;cursor:pointer;
+  transition:var(--transition);font-family:var(--font-main);
+  vertical-align:middle;align-items:center;gap:4px;
+}
+.edit-action:hover{background:var(--accent);color:#fff;border-color:var(--accent);transform:scale(1.05)}
+
+/* Schedule actions - always visible in edit mode */
+.schedule-toolbar{
+  display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;
+}
+.schedule-toolbar .edit-action{display:inline-flex!important}
+
+/* Save indicator */
+.save-indicator{
+  position:fixed;bottom:20px;right:20px;z-index:150;
+  padding:8px 16px;border-radius:20px;font-size:12px;font-weight:600;
+  background:var(--accent);color:#fff;opacity:0;transform:translateY(10px);
+  transition:all .3s ease;pointer-events:none;
+  box-shadow:var(--shadow-glow);
+}
+.save-indicator.show{opacity:1;transform:translateY(0)}
+
+/* ===== Confirm Dialog (replaces blocked confirm()) ===== */
+.confirm-overlay{
+  position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.5);
+  backdrop-filter:blur(8px);display:flex;align-items:center;
+  justify-content:center;opacity:0;visibility:hidden;transition:all .25s ease;
+}
+.confirm-overlay.show{opacity:1;visibility:visible}
+.confirm-dialog{
+  background:var(--bg-2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:28px 32px;width:380px;max-width:85vw;
+  text-align:center;box-shadow:var(--shadow-glow);transform:scale(0.9);
+  transition:transform .25s ease;
+}
+.confirm-overlay.show .confirm-dialog{transform:scale(1)}
+.confirm-icon{font-size:40px;margin-bottom:12px}
+.confirm-title{font-size:17px;font-weight:700;color:var(--text-1);margin-bottom:8px}
+.confirm-msg{font-size:14px;color:var(--text-3);margin-bottom:24px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px;justify-content:center}
+.confirm-btn{
+  flex:1;padding:10px 18px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;cursor:pointer;border:none;
+  font-family:var(--font-main);transition:var(--transition);
+}
+.confirm-cancel{background:var(--bg-card);color:var(--text-2);border:1px solid var(--border)}
+.confirm-cancel:hover{background:var(--bg-card-hover)}
+.confirm-ok{background:#e74c3c;color:#fff}
+.confirm-ok:hover{background:#c0392b}
+
+</style>
+</head>
+<body>
+
+<!-- ===== Particle Canvas ===== -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- ===== App ===== -->
+<div id="app">
+
+  <!-- ===== Header ===== -->
+  <div class="header">
+    <div class="logo">
+      <span class="logo-icon" id="logoIcon" onclick="handleLogoClick()" title="🖼️ 点击上传自定义 Logo 图片">⚡</span>
+      <input type="file" id="logoUpload" accept="image/*" style="display:none" onchange="uploadLogo(event)">
+      <div class="logo-text"><span>Capability</span> Share</div>
+    </div>
+    <div class="header-nav">
+      <!-- Menu Button with Dropdown -->
+      <button class="menu-btn" id="menuBtn" onclick="toggleMenu()">☰</button>
+      <div class="menu-dropdown" id="menuDropdown">
+        <button class="menu-item" onclick="scrollToSection('why');closeMenu()">
+          <span class="menu-item-icon">💡</span>Why Workshop
+        </button>
+        <button class="menu-item" onclick="scrollToSection('schedule');closeMenu()">
+          <span class="menu-item-icon">📅</span>Schedule
+        </button>
+        <button class="menu-item" onclick="scrollToSection('ppt');closeMenu()">
+          <span class="menu-item-icon">📚</span>Library
+        </button>
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 12px">
+        <button class="menu-item" onclick="saveAllContent();closeMenu()">
+          <span class="menu-item-icon">💾</span>Save Content
+        </button>
+      </div>
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+      <button class="edit-toggle" id="editToggle" onclick="toggleEditMode()" title="Toggle edit mode">✏️</button>
+    </div>
+  </div>
+
+  <!-- ===== Hero ===== -->
+  <div class="hero">
+    <div class="hero-badge fade-in" data-editable id="ed-hero-badge">MONTHLY WORKSHOP SERIES</div>
+    <h1 class="hero-title fade-in fade-in-delay-1">
+      <span class="glitch gradient" data-text="Capability Share" data-editable id="ed-hero-title">Capability Share</span><br data-editable>Workshop Hub
+    </h1>
+    <p class="hero-subtitle fade-in fade-in-delay-2" data-editable id="ed-hero-subtitle">
+      A monthly knowledge-sharing platform where team members explore new skills, discover AI tools, and grow together through hands-on workshops.
+    </p>
+    <div class="hero-actions fade-in fade-in-delay-3">
+      <button class="hero-btn hero-btn-primary" onclick="openPPT('june-ai')">▶ Watch Updated Session</button>
+      <button class="hero-btn hero-btn-secondary" onclick="scrollToSection('schedule')">📅 View Schedule</button>
+    </div>
+  </div>
+
+  <!-- ===== Why Workshop ===== -->
+  <div class="section" id="why">
+    <div class="section-header">
+      <span class="section-icon">💡</span>
+      <h2 class="section-title">Why <span class="accent">Workshop</span>?</h2>
+    </div>
+    <div class="why-grid">
+      <div class="why-card fade-in">
+        <div class="why-card-icon">🚀</div>
+        <div class="why-card-title" data-editable id="why1-title">Skill Acceleration</div>
+        <div class="why-card-desc" data-editable id="why1-desc">Monthly sessions help everyone stay current with emerging AI tools, automation techniques, and productivity hacks — learning faster than alone.</div>
+      </div>
+      <div class="why-card fade-in fade-in-delay-1">
+        <div class="why-card-icon">🤝</div>
+        <div class="why-card-title" data-editable id="why2-title">Collective Growth</div>
+        <div class="why-card-desc" data-editable id="why2-desc">When one person shares, the whole team benefits. Workshops create a culture where knowledge flows freely and collaboration thrives.</div>
+      </div>
+      <div class="why-card fade-in fade-in-delay-2">
+        <div class="why-card-icon">🧠</div>
+        <div class="why-card-title" data-editable id="why3-title">AI Empowerment</div>
+        <div class="why-card-desc" data-editable id="why3-desc">From ChatGPT to Google Sheets automation, we demystify AI tools and turn them into practical workflows that save hours every week.</div>
+      </div>
+      <div class="why-card fade-in fade-in-delay-3">
+        <div class="why-card-icon">🎯</div>
+        <div class="why-card-title" data-editable id="why4-title">Real-World Practice</div>
+        <div class="why-card-desc" data-editable id="why4-desc">Each session includes live demos, hands-on exercises, and take-home templates — not just theory, but skills you can use tomorrow.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Schedule ===== -->
+  <div class="section" id="schedule">
+    <div class="section-header">
+      <span class="section-icon">📅</span>
+      <h2 class="section-title">Workshop <span class="accent">Schedule</span></h2>
+    </div>
+    <div class="schedule-toolbar">
+      <button class="edit-action" onclick="addScheduleRow(event)" title="增加一行">➕ Add Row</button>
+      <button class="edit-action" onclick="saveAllContent()" title="保存所有内容">💾 Save All</button>
+    </div>
+    <div class="schedule-table fade-in">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Date & Time</th>
+            <th>Topic</th>
+            <th>Presenter</th>
+            <th>Status</th>
+            <th style="text-align:center;width:80px">Del</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody">
+          <tr>
+            <td data-editable>June 2026</td>
+            <td data-editable>Jun 22, Mon 13:30–14:30</td>
+            <td data-editable>AI Empowerment</td>
+            <td data-editable>Songyang / Amanda / Grace / Tally</td>
+            <td><span class="schedule-status status-done" data-editable>✅ Completed</span></td>
+            <td style="text-align:center"><button class="edit-action" onclick="deleteScheduleRow(event,this)">🗑️</button></td>
+          </tr>
+          <tr>
+            <td data-editable>July 2026</td>
+            <td data-editable>TBD</td>
+            <td data-editable>TBD</td>
+            <td data-editable>TBD</td>
+            <td><span class="schedule-status status-upcoming" data-editable>🔜 Upcoming</span></td>
+            <td style="text-align:center"><button class="edit-action" onclick="deleteScheduleRow(event,this)">🗑️</button></td>
+          </tr>
+          <tr>
+            <td data-editable>August 2026</td>
+            <td data-editable>TBD</td>
+            <td data-editable>TBD</td>
+            <td data-editable>TBD</td>
+            <td><span class="schedule-status status-tbd" data-editable>⏳ TBD</span></td>
+            <td style="text-align:center"><button class="edit-action" onclick="deleteScheduleRow(event,this)">🗑️</button></td>
+          </tr>
+          <tr>
+            <td data-editable>September 2026</td>
+            <td data-editable>TBD</td>
+            <td data-editable>TBD</td>
+            <td data-editable>TBD</td>
+            <td><span class="schedule-status status-tbd" data-editable>⏳ TBD</span></td>
+            <td style="text-align:center"><button class="edit-action" onclick="deleteScheduleRow(event,this)">🗑️</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== PPT Library ===== -->
+  <div class="section" id="ppt">
+    <div class="section-header">
+      <span class="section-icon">📚</span>
+      <h2 class="section-title">Presentation <span class="accent">Library</span></h2>
+    </div>
+    <div class="ppt-grid">
+      <div class="ppt-card fade-in" id="pptCard1" onclick="handlePPTClick(this)">
+        <div class="ppt-card-cover">
+          <div class="ppt-card-cover-bg" style="background:linear-gradient(135deg,#0077B6,#7B68EE)"></div>
+          <span class="ppt-card-cover-icon">🤖</span>
+        </div>
+        <div class="ppt-card-body">
+          <div class="ppt-card-title" data-editable>June — AI Empowerment</div>
+          <div class="ppt-card-meta">
+            <span data-editable>Jun 22, 2026</span>
+            <span data-editable>Songyang et al.</span>
+          </div>
+          <span class="ppt-card-tag" data-editable>AI Tools</span>
+          <span class="ppt-card-tag" data-editable>Automation</span>
+          <div class="ppt-card-desc" data-editable>Exploring how AI empowers our daily work — from ChatGPT to workflow automation tools.</div>
+          <span class="ppt-card-arrow">→</span>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="edit-action" onclick="event.stopPropagation();editPPTCard(this)">✏️ Edit</button>
+            <button class="edit-action" onclick="event.stopPropagation();deletePPTCard(this)">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="upload-card fade-in fade-in-delay-1" onclick="openUploadModal()">
+        <span class="upload-card-icon">📁</span>
+        <span>+ Upload New Presentation</span>
+        <span class="upload-card-formats">Supports .html / .pptx / .ppt</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Upload Modal ===== -->
+  <input type="file" id="pptFileInput" accept=".html,.htm,.pptx,.ppt" style="display:none" onchange="handlePPTFileSelect(event)">
+  <div class="upload-modal-overlay" id="uploadModalOverlay" onclick="closeUploadModalOnOverlay(event)">
+    <div class="upload-modal">
+      <div class="upload-modal-title">📤 Upload Presentation</div>
+      <div class="upload-modal-field">
+        <label class="upload-modal-label">Presentation Title *</label>
+        <input class="upload-modal-input" type="text" id="uploadTitle" placeholder="e.g. July — Data Analysis">
+      </div>
+      <div class="upload-modal-field">
+        <label class="upload-modal-label">Presenter(s)</label>
+        <input class="upload-modal-input" type="text" id="uploadPresenter" placeholder="e.g. Songyang Jiang">
+      </div>
+      <div class="upload-drop-zone" id="dropZone" onclick="document.getElementById('pptFileInput').click()">
+        <div class="upload-drop-zone-icon">📄</div>
+        <div class="upload-drop-zone-text">Click or drag & drop file here</div>
+        <div class="upload-drop-zone-hint">Supported formats: HTML (.html), PowerPoint (.pptx, .ppt)</div>
+      </div>
+      <div class="upload-file-selected" id="fileSelectedInfo">
+        <span>📎</span>
+        <span class="upload-file-name" id="selectedFileName"></span>
+        <button class="upload-file-remove" onclick="clearSelectedFile(event)" title="Remove file">✕</button>
+      </div>
+      <div class="upload-btn-group">
+        <button class="upload-btn upload-btn-secondary" onclick="closeUploadModal()">Cancel</button>
+        <button class="upload-btn upload-btn-primary" onclick="confirmUpload()" id="confirmUploadBtn">⬆️ Upload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Footer ===== -->
+  <div class="footer" data-editable>
+    Powered by <span>Decathlon</span> Capability Share Team · Built with ⚡ & ❤️
+  </div>
+
+</div>
+
+<!-- ===== Save Indicator ===== -->
+<div class="save-indicator" id="saveIndicator">✅ Content Saved!</div>
+
+<!-- ===== Confirm Dialog (replaces blocked browser confirm) ===== -->
+<div class="confirm-overlay" id="confirmOverlay" onclick="closeConfirmOverlay(event)">
+  <div class="confirm-dialog">
+    <div class="confirm-icon" id="confirmIcon">⚠️</div>
+    <div class="confirm-title" id="confirmTitle">Confirm</div>
+    <div class="confirm-msg" id="confirmMsg">Are you sure?</div>
+    <div class="confirm-btns">
+      <button class="confirm-btn confirm-cancel" onclick="resolveConfirm(false)">Cancel</button>
+      <button class="confirm-btn confirm-ok" id="confirmOkBtn" onclick="resolveConfirm(true)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Scripts ===== -->
+<script>
+// ===== CloudBase Cloud Database Init =====
+const ENV_ID='workshop-hub-d2gmk1gp19011c72a';
+let app=null,db=null,cdbReady=false;
+
+async function initCloudBase(){
+  try{
+    app=tcb.init({env:ENV_ID});
+    const auth=app.auth();
+    // Anonymous sign-in (enabled in console)
+    try{
+      await auth.anonymousAuthProvider().signIn();
+      console.log('CloudBase anonymous login OK');
+    }catch(e){console.warn('Anonymous login failed:',e.message)}
+    db=app.database();
+    cdbReady=true;
+    console.log('CloudBase ready, cdbReady=true');
+  }catch(err){
+    console.error('CloudBase init failed, falling back to localStorage:',err);
+    cdbReady=false;
+  }
+}
+
+// Cloud DB save (PRIVATE permission: any anonymous user can write)
+async function cloudSave(collection,data){
+  if(!cdbReady){
+    console.warn('CloudBase not ready, saving to localStorage only');
+    localStorage.setItem('workshop_'+collection,JSON.stringify(data));
+    return;
+  }
+  try{
+    const coll=db.collection(collection);
+    // Upsert: find existing doc with key 'main', update or add
+    const existing=await coll.where({key:'main'}).get();
+    if(existing.data&&existing.data.length>0){
+      await coll.doc(existing.data[0]._id).update({value:data,updatedAt:Date.now()});
+      console.log('Cloud save OK (updated):',collection);
+    }else{
+      await coll.add({key:'main',value:data,updatedAt:Date.now()});
+      console.log('Cloud save OK (new):',collection);
+    }
+  }catch(err){
+    console.error('Cloud save failed, fallback to localStorage:',err);
+    localStorage.setItem('workshop_'+collection,JSON.stringify(data));
+  }
+}
+
+// Cloud DB read (PRIVATE permission: any anonymous user can read)
+async function cloudRead(collection){
+  if(!cdbReady){
+    const raw=localStorage.getItem('workshop_'+collection);
+    return raw?JSON.parse(raw):null;
+  }
+  try{
+    const coll=db.collection(collection);
+    const res=await coll.where({key:'main'}).get();
+    if(res.data&&res.data.length>0){
+      console.log('Cloud read OK:',collection);
+      return res.data[0].value;
+    }
+    console.log('Cloud read: no data for',collection);
+    return null;
+  }catch(err){
+    console.error('Cloud read failed, fallback to localStorage:',err);
+    const raw=localStorage.getItem('workshop_'+collection);
+    return raw?JSON.parse(raw):null;
+  }
+}
+
+// Cloud Storage upload (for PPT files)
+async function cloudUploadFile(file,path){
+  if(!cdbReady){
+    // Fallback: store as base64 in localStorage (limited size)
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=e=>resolve({url:e.target.result,isLocal:true});
+      reader.onerror=reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  try{
+    const res=await app.uploadFile({cloudPath:path,filePath:file});
+    // Get download URL
+    const url=await app.getTempFileURL([res.fileID]);
+    return {url:url[0].tempFileURL,fileID:res.fileID,isLocal:false};
+  }catch(err){
+    console.error('Cloud upload failed:',err);
+    // Fallback to base64
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=e=>resolve({url:e.target.result,isLocal:true});
+      reader.onerror=reject;
+      reader.readAsDataURL(file);
+    });
+  }
+}
+
+// ===== Theme Toggle =====
+const themeBtn=document.getElementById('themeToggle');
+const currentTheme=localStorage.getItem('workshop_theme')||'dark';
+document.documentElement.setAttribute('data-theme',currentTheme);
+themeBtn.textContent=currentTheme==='dark'?'🌙':'☀️';
+function toggleTheme(){
+  const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  localStorage.setItem('workshop_theme',next);
+  themeBtn.textContent=next==='dark'?'🌙':'☀️';
+  initParticles();
+}
+
+// ===== Menu Toggle =====
+function toggleMenu(){
+  const btn=document.getElementById('menuBtn');
+  const drop=document.getElementById('menuDropdown');
+  const isOpen=drop.classList.contains('show');
+  drop.classList.toggle('show');
+  btn.classList.toggle('active');
+  if(!isOpen){
+    // Close on click outside
+    setTimeout(()=>{
+      document.addEventListener('click',closeMenuOutside);
+    },10);
+  }else{
+    document.removeEventListener('click',closeMenuOutside);
+  }
+}
+function closeMenu(){document.getElementById('menuDropdown').classList.remove('show');document.getElementById('menuBtn').classList.remove('active')}
+function closeMenuOutside(e){
+  if(!e.target.closest('.header-nav')){closeMenu();document.removeEventListener('click',closeMenuOutside)}
+}
+
+// ===== Scroll to Section =====
+function scrollToSection(id){
+  document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ===== Open PPT =====
+function openPPT(name){
+  window.location.href='ppts/'+name+'.html';
+}
+
+// ===== Custom Confirm Dialog (replaces blocked confirm()) =====
+let _confirmResolve=null;
+function showConfirm(title,msg,icon,okLabel){
+  return new Promise(resolve=>{
+    _confirmResolve=resolve;
+    document.getElementById('confirmTitle').textContent=title;
+    document.getElementById('confirmMsg').textContent=msg;
+    document.getElementById('confirmIcon').textContent=icon||'⚠️';
+    const okBtn=document.getElementById('confirmOkBtn');
+    okBtn.textContent=okLabel||'Confirm';
+    // Auto-focus OK button for keyboard
+    setTimeout(()=>okBtn.focus(),100);
+    document.getElementById('confirmOverlay').classList.add('show');
+  });
+}
+function resolveConfirm(val){
+  document.getElementById('confirmOverlay').classList.remove('show');
+  if(_confirmResolve){_confirmResolve(val);_confirmResolve=null}}
+function closeConfirmOverlay(e){
+  if(e.target===e.currentTarget)resolveConfirm(false);
+}
+
+// ===== PPT Upload System =====
+let selectedFile=null;
+
+function openUploadModal(){
+  document.getElementById('uploadModalOverlay').classList.add('show');
+  resetUploadForm();
+}
+function closeUploadModal(){
+  document.getElementById('uploadModalOverlay').classList.remove('show');
+}
+function closeUploadModalOnOverlay(e){
+  if(e.target===e.currentTarget)closeUploadModal();
+}
+function resetUploadForm(){
+  selectedFile=null;
+  document.getElementById('uploadTitle').value='';
+  document.getElementById('uploadPresenter').value='';
+  document.getElementById('selectedFileName').textContent='';
+  document.getElementById('fileSelectedInfo').classList.remove('show');
+  document.getElementById('pptFileInput').value='';
+}
+
+// Drag & drop on the drop zone
+(function(){
+  const dz=document.getElementById('dropZone');
+  if(!dz)return;
+  ['dragenter','dragover'].forEach(evt=>{
+    dz.addEventListener(evt,(e)=>{
+      e.preventDefault();e.stopPropagation();dz.classList.add('dragover');
+    });
+  });
+  ['dragleave','drop'].forEach(evt=>{
+    dz.addEventListener(evt,(e)=>{
+      e.preventDefault();e.stopPropagation();dz.classList.remove('dragover');
+    });
+  });
+  dz.addEventListener('drop',(e)=>{
+    const f=e.dataTransfer.files[0];
+    if(f)processSelectedFile(f);
+  });
+})();
+
+function handlePPTFileSelect(event){
+  const file=event.target.files[0];
+  if(file)processSelectedFile(file);
+}
+
+function processSelectedFile(file){
+  const validExts=['.html','.htm','.pptx','.ppt'];
+  const name=file.name.toLowerCase();
+  const ext=name.substring(name.lastIndexOf('.'));
+  if(!validExts.includes(ext)){
+    alert('Unsupported format! Please upload .html, .pptx, or .ppt files.');
+    return;
+  }
+  // Check size (max ~8MB for localStorage)
+  if(file.size>8*1024*1024){
+    alert('File too large! Max size is 8MB. Please use a smaller file or compress it.');
+    return;
+  }
+  selectedFile=file;
+  // Auto-fill title from filename
+  const titleInput=document.getElementById('uploadTitle');
+  if(!titleInput.value){
+    titleInput.value=file.name.replace(/\.[^/.]+$/,'').replace(/[-_]/g,' ');
+  }
+  document.getElementById('selectedFileName').textContent=file.name+' ('+formatFileSize(file.size)+')';
+  document.getElementById('fileSelectedInfo').classList.add('show');
+}
+
+function clearSelectedFile(e){
+  e.stopPropagation();
+  selectedFile=null;
+  document.getElementById('pptFileInput').value='';
+  document.getElementById('fileSelectedInfo').classList.remove('show');
+}
+
+function formatFileSize(bytes){
+  if(bytes<1024)return bytes+' B';
+  if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1048576).toFixed(1)+' MB';
+}
+
+async function confirmUpload(){
+  const title=document.getElementById('uploadTitle').value.trim();
+  if(!title){alert('Please enter a presentation title!');return}
+  if(!selectedFile){alert('Please select a file to upload!');return}
+  const presenter=document.getElementById('uploadPresenter').value.trim()||'Unknown';
+
+  const btn=document.getElementById('confirmUploadBtn');
+  btn.textContent='⏳ Uploading to cloud...';btn.disabled=true;
+
+  try{
+    const isHTMLFile=selectedFile.name.toLowerCase().match(/\.(html|htm)$/);
+    const ext=selectedFile.name.substring(selectedFile.name.lastIndexOf('.'));
+    const id='up_'+Date.now();
+
+    // Read file content
+    let fileContent='';
+    if(isHTMLFile){
+      fileContent=await new Promise((resolve,reject)=>{
+        const r=new FileReader();
+        r.onload=e=>resolve(e.target.result);
+        r.onerror=reject;
+        r.readAsText(selectedFile);
+      });
+    }else{
+      // For PPTX, upload to cloud storage and get URL
+      const cloudPath='presentations/'+id+'_'+selectedFile.name;
+      const uploadResult=await cloudUploadFile(selectedFile,cloudPath);
+      fileContent=uploadResult.url;
+    }
+
+    const pptData={
+      id:id,
+      title:title,
+      presenter:presenter,
+      date:new Date().toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}),
+      fileName:selectedFile.name,
+      fileType:isHTMLFile?'html':ext,
+      content:fileContent,
+      isCloudStored:!isHTMLFile&&cdbReady,
+      tags:isHTMLFile?['HTML Slides']:['PowerPoint'],
+      uploadedAt:Date.now()
+    };
+
+    // Get existing uploads list (from cloud)
+    let uploads=[];
+    const existing=await cloudRead('presentations');
+    if(existing&&Array.isArray(existing))uploads=existing;
+    else{
+      try{uploads=JSON.parse(localStorage.getItem('workshop_uploads')||'[]')}catch(e){}
+    }
+    uploads.push(pptData);
+
+    // Save updated list to cloud + localStorage
+    await cloudSave('presentations',uploads);
+    localStorage.setItem('workshop_uploads',JSON.stringify(uploads));
+
+    // Add card to grid
+    addPPTCardToGrid(pptData);
+
+    closeUploadModal();
+    showSaveIndicator();
+    alert('✅ Presentation uploaded to cloud!\n"'+title+'" has been added to the library.\n\nEveryone on your team will see this.');
+  }catch(err){
+    console.error(err);
+    alert('Upload failed: '+err.message+'\n\nThe file might be too large.');
+  }
+  btn.textContent='⬆️ Upload';btn.disabled=false;
+}
+
+function isHTML(filename){return filename.toLowerCase().match(/\.(html|htm)$/)}
+
+// Create and insert a new PPT card in the grid
+function addPPTCardToGrid(data){
+  const grid=document.querySelector('.ppt-grid');
+  const uploadCard=grid.querySelector('.upload-card');
+
+  const card=document.createElement('div');
+  card.className='ppt-card fade-in';
+  card.id='ppt_'+data.id;
+  card.onclick=function(){openUploadedPPT(data.id)};
+  
+  // Pick icon based on type
+  const icon=data.fileType==='html'?'📄':'📊';
+  const gradient=data.fileType==='html'
+    ?'linear-gradient(135deg,#00A86B,#4ECDC4)'
+    :'linear-gradient(135deg,#E85D04,#FAA307)';
+  const tagLabels=data.tags.map(t=>'<span class="ppt-card-tag">'+t+'</span>').join('');
+
+  card.innerHTML=
+    '<div class="ppt-card-cover">'+
+      '<div class="ppt-card-cover-bg" style="background:'+gradient+'"></div>'+
+      '<span class="ppt-card-cover-icon">'+icon+'</span>'+
+    '</div>'+
+    '<div class="ppt-card-body">'+
+      '<div class="ppt-card-title" data-editable>'+escHTML(data.title)+'</div>'+
+      '<div class="ppt-card-meta">'+
+        '<span data-editable>'+data.date+'</span>'+
+        '<span data-editable>'+escHTML(data.presenter)+'</span>'+
+      '</div>'+
+      tagLabels+
+      '<div class="ppt-card-desc" data-editable>Uploaded: '+escHTML(data.fileName)+'</div>'+
+      '<span class="ppt-card-arrow">→</span>'+
+      '<div style="display:flex;gap:8px;margin-top:8px">'+
+        '<button class="edit-action" onclick="event.stopPropagation();downloadPPT(\''+data.id+'\')">📥 Download</button>'+
+        '<button class="edit-action" onclick="event.stopPropagation();removeUploadedPPT(\''+data.id+'\')" style="color:#ff6b6b">🗑️ Remove</button>'+
+      '</div>'+
+    '</div>';
+
+  // Insert before the upload card
+  grid.insertBefore(card, uploadCard);
+
+  // Re-observe for fade-in animation
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){e.target.style.animationPlayState='running';observer.unobserve(e.target)}
+    });
+  },{threshold:0.1});
+  card.style.animationPlayState='paused';observer.observe(card);
+}
+
+function escHTML(str){
+  const d=document.createElement('div');d.textContent=str;return d.innerHTML;
+}
+
+// Open an uploaded presentation
+function openUploadedPPT(id){
+  const uploads=JSON.parse(localStorage.getItem('workshop_uploads')||'[]');
+  const item=uploads.find(u=>u.id===id);
+  if(!item){showConfirm('Error','Presentation not found. It may have been removed.','❌','OK');return}
+
+  if(item.fileType==='html'){
+    // Open HTML content in a new window/tab
+    const win=window.open('','_blank');
+    if(win){
+      win.document.write(item.content);
+      win.document.close();
+    }else{
+      showConfirm('Popup Blocked',
+        'Your browser blocked the popup.\n\nPlease use the Download button instead.',
+        '🚫','OK');
+    }
+  }else{
+    // For PPTX/PPT → trigger direct download immediately
+    downloadPPT(id);
+  }
+}
+
+// Download a stored presentation file (direct browser download, no app redirect)
+function downloadPPT(id){
+  const uploads=JSON.parse(localStorage.getItem('workshop_uploads')||'[]');
+  const item=uploads.find(u=>u.id===id);
+  if(!item){alert('File not found.');return}
+
+  // Determine MIME type - always use octet-stream to force download (never open in browser/app)
+  let mime='application/octet-stream';
+  const fname=(item.fileName||item.title||'download').toLowerCase();
+  if(fname.includes('.pptx'))mime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  else if(fname.includes('.ppt'))mime='application/vnd.ms-powerpoint';
+
+  try{
+    let blob;
+    if(typeof item.content==='string'&&item.content.startsWith('data:')&&item.content.indexOf('base64,')!==-1){
+      // Base64 encoded binary file (PPTX/PPT)
+      const base64Data=item.content.split(',')[1];
+      const byteChars=atob(base64Data);
+      const byteArray=new Uint8Array(byteChars.length);
+      for(let i=0;i<byteChars.length;i++){byteArray[i]=byteChars.charCodeAt(i)}
+      blob=new Blob([byteArray],{type:mime});
+    }else{
+      // Plain text (HTML)
+      blob=new Blob([item.content],{type:'text/html;charset=utf-8'});
+    }
+
+    // Use Blob URL + programmatic click for reliable download
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=item.fileName||item.title+'.html';
+    // Force download behavior
+    link.rel='noopener';
+    link.style.display='none';
+    document.body.appendChild(link);
+    link.click();
+    // Clean up
+    setTimeout(()=>{
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    },1000);
+
+    // Show success toast
+    const ind=document.getElementById('saveIndicator');
+    if(ind){
+      ind.textContent='📥 Download started! Check your Downloads folder.';
+      ind.classList.add('show');
+      setTimeout(()=>{
+        ind.textContent='✅ Content Saved!';
+        ind.classList.remove('show');
+      },3000);
+    }
+
+  }catch(err){
+    console.error('Download error:',err);
+    alert('Download failed: '+err.message);
+  }
+}
+
+// Remove an uploaded presentation
+async function removeUploadedPPT(id){
+  const ok=await showConfirm(
+    'Remove Presentation?',
+    'This will permanently remove this presentation from the shared library. Everyone on your team will no longer see it.',
+    '🗑️','Remove'
+  );
+  if(!ok)return;
+
+  // Get current uploads (from cloud or localStorage)
+  let uploads=[];
+  const existing=await cloudRead('presentations');
+  if(existing&&Array.isArray(existing))uploads=existing;
+  else{
+    try{uploads=JSON.parse(localStorage.getItem('workshop_uploads')||'[]')}catch(e){}
+  }
+
+  uploads=uploads.filter(u=>u.id!==id);
+
+  // Save back to cloud + localStorage
+  await cloudSave('presentations',uploads);
+  localStorage.setItem('workshop_uploads',JSON.stringify(uploads));
+
+  const card=document.getElementById('ppt_'+id);
+  if(card)card.remove();
+  showSaveIndicator();
+}
+
+// ===== Logo Image Upload =====
+function handleLogoClick(){
+  document.getElementById('logoUpload').click();
+}
+function uploadLogo(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  if(!file.type.startsWith('image/')){alert('请选择图片文件！');return}
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const dataUrl=e.target.result;
+    localStorage.setItem('workshop_logo',dataUrl);
+    applyLogoImage(dataUrl);
+  };
+  reader.readAsDataURL(file);
+}
+function applyLogoImage(dataUrl){
+  document.getElementById('logoIcon').innerHTML='<img src="'+dataUrl+'" alt="Logo">';
+}
+(function(){
+  const saved=localStorage.getItem('workshop_logo');
+  if(saved)applyLogoImage(saved);
+})();
+
+// ===== Edit Mode =====
+let editMode=false;
+function toggleEditMode(){
+  editMode=!editMode;
+  document.body.classList.toggle('edit-mode',editMode);
+  document.getElementById('editToggle').classList.toggle('active',editMode);
+  // Show/hide schedule toolbar
+  const toolbar=document.querySelector('.schedule-toolbar');
+  if(toolbar){toolbar.style.display=editMode?'flex':'none'}
+  document.querySelectorAll('[data-editable]').forEach(el=>{
+    el.contentEditable=editMode?'true':'false';
+    // Auto-save: listen for input changes in edit mode
+    if(editMode){
+      el.addEventListener('input',onEditableInput,{passive:true});
+      el.addEventListener('blur',onEditableBlur,true); // Save on blur too
+      el.addEventListener('paste',onEditableInput,{passive:true}); // Save on paste
+    }else{
+      el.removeEventListener('input',onEditableInput);
+      // Don't remove blur (it's harmless)
+    }
+  });
+}
+
+function onEditableInput(){scheduleAutoSave()}
+function onEditableBlur(){if(editMode)saveAllContent()}
+
+// Hide schedule toolbar initially (only show in edit mode)
+(function(){
+  const toolbar=document.querySelector('.schedule-toolbar');
+  if(toolbar)toolbar.style.display='none';
+})();
+
+// ===== Schedule Row Management (FIXED) =====
+function addScheduleRow(e){
+  if(e)e.stopPropagation();
+  const tbody=document.getElementById('scheduleBody');
+  const row=document.createElement('tr');
+  row.innerHTML=
+    '<td data-editable contenteditable="'+editMode+'">New Month</td>'+
+    '<td data-editable contenteditable="'+editMode+'">TBD</td>'+
+    '<td data-editable contenteditable="'+editMode+'">TBD</td>'+
+    '<td data-editable contenteditable="'+editMode+'">TBD</td>'+
+    '<td><span class="schedule-status status-tbd" data-editable contenteditable="'+editMode+'">⏳ TBD</span></td>'+
+    '<td style="text-align:center"><button class="edit-action" onclick="deleteScheduleRow(event,this)" style="display:inline-flex!important">🗑️</button></td>';
+  tbody.appendChild(row);
+  saveAllContent();
+}
+function deleteScheduleRow(e,btn){
+  e.stopPropagation();
+  e.preventDefault();
+  const tr=btn.closest('tr');
+  if(tr){tr.remove();saveAllContent()}
+}
+
+// ===== PPT Card Management (FIXED) =====
+function handlePPTCardDefault(card){openPPT('june-ai')}
+function handlePPTClick(card){
+  if(editMode)return; // In edit mode, clicking card does nothing
+  openPPT('june-ai');
+}
+function editPPTCard(btn){
+  btn.closest('.ppt-card').querySelectorAll('[data-editable]').forEach(el=>{
+    el.contentEditable='true';el.focus();
+  });
+}
+async function deletePPTCard(btn){
+  const ok=await showConfirm(
+    'Delete PPT Card?',
+    'This will remove this presentation card from the library.',
+    '🗑️','Delete'
+  );
+  if(!ok)return;
+  btn.closest('.ppt-card').remove();
+  showSaveIndicator();
+}
+
+// ===== Save / Restore Content (CloudBase version) =====
+let saveTimer=null;
+
+// Save all content to cloud
+function saveAllContent(){
+  const data={};
+  document.querySelectorAll('[data-editable]').forEach(el=>{
+    const id=el.id||el.getAttribute('data-id')||'';
+    if(id)data[id]=el.innerHTML;
+  });
+  data['scheduleBody']=document.getElementById('scheduleBody')?document.getElementById('scheduleBody').innerHTML:'';
+  const footer=document.querySelector('.footer');
+  if(footer)data['footer']=footer.innerHTML;
+
+  // Save to cloud (async) + localStorage backup
+  cloudSave('content',data);
+  localStorage.setItem('workshop_hub_content',JSON.stringify(data));
+  showSaveIndicator();
+}
+
+function scheduleAutoSave(){
+  if(saveTimer)clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{saveAllContent()},800);
+}
+
+// Restore content from cloud
+async function restoreContent(){
+  try{
+    // Try cloud first
+    const data=await cloudRead('content');
+    if(!data){
+      // Fallback to localStorage
+      const raw=localStorage.getItem('workshop_hub_content');
+      if(!raw)return;
+      applyContent(JSON.parse(raw));
+      return;
+    }
+    applyContent(data);
+    // Also update localStorage as backup
+    localStorage.setItem('workshop_hub_content',JSON.stringify(data));
+  }catch(err){
+    console.log('Restore from cloud failed, trying localStorage:',err);
+    try{
+      const raw=localStorage.getItem('workshop_hub_content');
+      if(raw)applyContent(JSON.parse(raw));
+    }catch(e){}
+  }
+}
+
+function applyContent(data){
+  document.querySelectorAll('[data-editable]').forEach(el=>{
+    const id=el.id||el.getAttribute('data-id')||'';
+    if(id&&data[id]!==undefined)el.innerHTML=data[id];
+  });
+  if(data['scheduleBody']&&document.getElementById('scheduleBody')){
+    document.getElementById('scheduleBody').innerHTML=data['scheduleBody'];
+    attachScheduleHandlers();
+  }
+  if(data['footer']&&document.querySelector('.footer')){
+    document.querySelector('.footer').innerHTML=data['footer'];
+  }
+}
+
+function attachScheduleHandlers(){
+  document.querySelectorAll('#scheduleBody .edit-action').forEach(btn=>{
+    btn.onclick=function(e){deleteScheduleRow(e,this)};
+  });
+}
+
+function showSaveIndicator(){
+  const el=document.getElementById('saveIndicator');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+// ===== Restore uploaded presentations from cloud =====
+async function restorePresentations(){
+  try{
+    const data=await cloudRead('presentations');
+    if(data&&Array.isArray(data)){
+      data.forEach(item=>addPPTCardToGrid(item));
+      // Also update localStorage backup
+      localStorage.setItem('workshop_uploads',JSON.stringify(data));
+    }else{
+      // Fallback to localStorage
+      const uploads=JSON.parse(localStorage.getItem('workshop_uploads')||'[]');
+      if(uploads.length>0)uploads.forEach(d=>addPPTCardToGrid(d));
+    }
+  }catch(err){
+    console.log('Restore presentations from cloud failed:',err);
+    try{
+      const uploads=JSON.parse(localStorage.getItem('workshop_uploads')||'[]');
+      if(uploads.length>0)uploads.forEach(d=>addPPTCardToGrid(d));
+    }catch(e){}
+  }
+}
+
+// ===== Init on page load =====
+(async function(){
+  await initCloudBase();
+  await restoreContent();
+  await restorePresentations();
+})();
+
+// Auto-save every 30 seconds when in edit mode
+setInterval(()=>{
+  if(editMode)saveAllContent();
+},30000);
+
+// ===== Particle Canvas =====
+const canvas=document.getElementById('bgCanvas');
+const ctx=canvas.getContext('2d');
+let particles=[];
+let mouseX=0,mouseY=0;
+let animFrame;
+
+function resizeCanvas(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+}
+
+function initParticles(){
+  particles=[];
+  const count=Math.min(80,Math.floor(window.innerWidth*window.innerHeight/15000));
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  for(let i=0;i<count;i++){
+    particles.push({
+      x:Math.random()*canvas.width,y:Math.random()*canvas.height,
+      vx:(Math.random()-0.5)*0.5,vy:(Math.random()-0.5)*0.5,
+      size:Math.random()*2+1,
+      color:isDark?'rgba(0,212,255,'+Math.random()*0.5+')':'rgba(0,119,182,'+Math.random()*0.3+')',
+      pulse:Math.random()*Math.PI*2
+    });
+  }
+}
+
+function drawParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  const lineColor=isDark?'rgba(0,212,255,':'rgba(0,119,182,';
+
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.pulse+=0.02;
+    if(p.x<0||p.x>canvas.width)p.vx*=-1;
+    if(p.y<0||p.y>canvas.height)p.vy*=-1;
+    const dx=mouseX-p.x,dy=mouseY-p.y;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<200){p.vx+=dx*0.0001;p.vy+=dy*0.0001}
+    const pulseSize=p.size+Math.sin(p.pulse)*0.5;
+    ctx.beginPath();ctx.arc(p.x,p.y,pulseSize,0,Math.PI*2);
+    ctx.fillStyle=p.color;ctx.fill();
+  });
+
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<150){
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=lineColor+(1-dist/150)*0.15+')';
+        ctx.lineWidth=0.5;ctx.stroke();
+      }
+    }
+  }
+  animFrame=requestAnimationFrame(drawParticles);
+}
+
+window.addEventListener('resize',()=>{resizeCanvas();initParticles()});
+document.addEventListener('mousemove',e=>{mouseX=e.clientX;mouseY=e.clientY});
+resizeCanvas();initParticles();drawParticles();
+
+// ===== Fade-in on scroll =====
+const fadeEls=document.querySelectorAll('.fade-in');
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.style.animationPlayState='running';observer.unobserve(e.target)}});
+},{threshold:0.1});
+fadeEls.forEach(el=>{el.style.animationPlayState='paused';observer.observe(el)});
+</script>
+</body>
+</html>
